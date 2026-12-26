@@ -6,10 +6,11 @@ export function resolveConfig(file = {}, env = {}) {
   const token = env.GEMINI_NOTEBOOKS_BRIDGE_TOKEN || env.NOTEBOOKLM_BRIDGE_TOKEN || file.token;
   const port = Number(env.GEMINI_NOTEBOOKS_BRIDGE_PORT || env.NOTEBOOKLM_BRIDGE_PORT || file.port || 18741);
   if (!token || !/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
-    throw new Error('Local bridge pairing is required. Run npm run pair first.');
+    throw new Error('Local bridge pairing is required. Run npm run setup first.');
   }
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid bridge port.');
-  return { token, port, url: `http://127.0.0.1:${port}` };
+  const readOnly = file.readOnly === true || env.GEMINI_NOTEBOOKS_READ_ONLY === '1';
+  return { token, port, readOnly, url: `http://127.0.0.1:${port}` };
 }
 export function config() {
   let file = {};

@@ -6,10 +6,10 @@ import { config } from './config.mjs';
 import { startBridge } from './bridge.mjs';
 import { fileURLToPath } from 'node:url';
 
-const { token, port, url } = config();
+const { token, port, url, readOnly } = config();
 let server;
 try {
-  server = await startBridge({ token, port });
+  server = await startBridge({ token, port, readOnly });
 } catch (error) {
   if (error.code !== 'EADDRINUSE') throw error;
   const r = await fetch(url + '/status', { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(3000) });

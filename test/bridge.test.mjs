@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { startBridge } from '../src/bridge.mjs';
+import { startBridge, VERSION } from '../src/bridge.mjs';
 
 const token = randomBytes(32).toString('base64url');
 const origin = `chrome-extension://${'a'.repeat(32)}`;
@@ -19,8 +19,9 @@ test('loopback bridge rejects unauthorized clients, disallowed operations and pe
   const post = (path, body, extra = {}) => fetch(`${base}${path}`, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(body) });
   assert.equal((await fetch(`${base}/status`)).status, 401);
   assert.equal((await fetch(`${base}/status`, { headers: { ...headers, Origin: 'https://example.com' } })).status, 401);
-  assert.deepEqual(await (await fetch(`${base}/status`, { headers })).json(), { connected: false, mode: 'read-only' });
+  assert.deepEqual(await (await fetch(`${base}/status`, { headers })).json(), { connected: false, mode: 'read-write', version: VERSION, extensionVersion: null });
   assert.equal((await post('/rpc', { method: 'delete_notebook' })).status, 400);
+  assert.equal((await post('/rpc', { method: 'share_notebook', params: {} })).status, 400);
   assert.equal((await post('/rpc', { method: 'list_notebooks' })).status, 503);
   assert.equal((await post('/browser/poll', { clientId: randomUUID() }, { Origin: 'https://example.com' })).status, 403);
   assert.equal((await post('/browser/poll', { clientId: randomUUID() }, { Origin: origin, Authorization: 'Bearer wrong' })).status, 401);
@@ -29,7 +30,7 @@ test('loopback bridge rejects unauthorized clients, disallowed operations and pe
   let active = true;
   const simulateBrowser = async () => {
     while (active) {
-      const res = await post('/browser/poll', { clientId }, { Origin: origin });
+      const res = await post('/browser/poll', { clientId, version: '0.3.0' }, { Origin: origin });
       assert.equal(res.status, 200);
       const { request } = await res.json();
       if (!request) continue;
@@ -65,9 +66,10 @@ test('loopback bridge rejects unauthorized clients, disallowed operations and pe
   const init = await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   assert.equal(init.result.protocolVersion, '2025-11-25');
   const discovered = await rpc('tools/list');
-  assert.deepEqual(discovered.result.tools.map(tool => tool.name).sort(), ['connection_status', 'list_notebooks']);
+  assert.deepEqual(discovered.result.tools.map(tool => tool.name).sort(), ['connection_status', 'create_notebook', 'delete_notebook', 'list_notebooks', 'rename_notebook']);
+  assert.equal(discovered.result.tools.find(tool => tool.name === 'delete_notebook').annotations.destructiveHint, true);
   const status = await rpc('tools/call', { name: 'connection_status', arguments: {} });
-  assert.deepEqual(status.result.structuredContent, { connected: true, mode: 'read-only' });
+  assert.deepEqual(status.result.structuredContent, { connected: true, mode: 'read-write', version: VERSION, extensionVersion: '0.3.0' });
   const list = await rpc('tools/call', { name: 'list_notebooks', arguments: { limit: 25 } });
   assert.deepEqual(list.result.structuredContent, fixture);
   const invalid = await rpc('tools/call', { name: 'list_notebooks', arguments: { limit: 501 } });
