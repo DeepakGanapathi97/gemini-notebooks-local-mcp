@@ -26,6 +26,16 @@ The first live run, on v0.3.0, exposed two faults that the synthetic tests had m
 
 Not tested live: macOS, list view, non-English display languages, several signed-in accounts, and notebooks shared by someone else.
 
+## Other AI tools, live (Windows, December 26, 2026)
+
+With the v0.3.1 server and extension, on a real signed-in dashboard:
+
+- **Antigravity CLI 1.6:** listed notebooks, and deleted 20 the owner had chosen, each by ID and exact title. A separate check afterwards showed only the one notebook meant to remain. `/notebook-list` ran as installed by setup. Its background mode refused to delete, because it cannot ask for permission there.
+- **Codex CLI 0.179:** listed notebooks, and ran `$notebook-list` as installed by setup.
+- With several dashboards open and none selected, the connector refused to choose one.
+
+Not tried in either tool: the create, rename and delete commands, and the desktop apps.
+
 ## Release gates
 
 - Run automated tests on every configured runner and review their results.

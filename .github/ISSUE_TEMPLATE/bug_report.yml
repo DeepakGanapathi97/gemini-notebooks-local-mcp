@@ -1,0 +1,33 @@
+name: Something is not working
+description: Report a problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please leave out pairing keys, cookies and private notebook titles or contents. For a security problem, follow SECURITY.md instead."
+  - type: textarea
+    id: happened
+    attributes: { label: What happened?, description: Include the exact error message if there was one. }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How can we make it happen again?, placeholder: "1. Ask the AI tool to…\n2. …" }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What did you expect instead? }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: Computer, options: [Windows, Mac with Apple Silicon, Mac with Intel, Other] }
+    validations: { required: true }
+  - type: input
+    id: tool
+    attributes: { label: AI tool, placeholder: "Claude Code, Codex, Antigravity…" }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: Versions, description: "Extension (shown at chrome://extensions), Chrome and Node.", placeholder: "Extension 0.3.1, Chrome 143, Node 24" }
+  - type: input
+    id: language
+    attributes: { label: Language your Notebook page is shown in, placeholder: English }
