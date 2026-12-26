@@ -61,7 +61,7 @@ cd gemini-notebooks-local-mcp
 npm run setup
 ```
 
-Setup prints the exact folder and file paths for the next steps. With Claude Code installed, `npm run setup -- --claude` also registers the server. It creates a private local file named `.bridge-local.json` in the project directory. The command prints its path and port, not the key. Do not commit, upload, or share this file. **Sharing the project with someone?** Send them the repository link, not your folder: everyone runs setup on their own computer and gets their own key.
+Setup prints the exact folder and file paths for the next steps. With Claude Code installed, `npm run setup -- --claude` also registers the server and installs the [slash commands](#slash-commands-in-claude-code). It creates a private local file named `.bridge-local.json` in the project directory. The command prints its path and port, not the key. Do not commit, upload, or share this file. **Sharing the project with someone?** Send them the repository link, not your folder: everyone runs setup on their own computer and gets their own key.
 
 ### 2. Load the Chrome extension
 
@@ -165,6 +165,17 @@ Example prompt in a configured client: **"List my Gemini notebooks using gemini-
 
 The adapter supports the newline-delimited stdio JSON-RPC protocol versions it advertises. It does not currently implement remote Streamable HTTP or newer stateless protocol variants.
 
+## Slash commands in Claude Code
+
+| Command | Example |
+| --- | --- |
+| `/notebook-list` | `/notebook-list java` (the words are optional) |
+| `/notebook-create` | `/notebook-create Java Notes` |
+| `/notebook-rename` | `/notebook-rename Java Notes -> Java Basics` |
+| `/notebook-delete` | `/notebook-delete Java Basics` (always asks you to confirm first) |
+
+`npm run setup -- --claude` copies them to your personal Claude Code skills folder, so they work in every project. Run it again after updating. It leaves alone any skill of yours with the same name. To remove them, delete the four `notebook-...` folders from `~/.claude/skills`. In other AI tools, ask in plain words instead.
+
 ## Troubleshooting
 
 | Symptom | What to check |
@@ -183,6 +194,7 @@ The adapter supports the newline-delimited stdio JSON-RPC protocol versions it a
 
 ```text
 extension/                       Browser UI, service worker and DOM reader
+skills/                          Slash commands for Claude Code
 src/                             Authenticated loopback server and MCP adapter
 test/                            Node test runner: transport, credentials and parser
 docs/                            Architecture, platform guide and validation

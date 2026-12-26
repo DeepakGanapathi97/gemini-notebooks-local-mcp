@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './pair.mjs';
+import { installCommands, personalSkills } from './commands.mjs';
 
 // npm run setup              creates the pairing file and prints the next steps
 // npm run setup -- --claude  also registers the server with Claude Code
+//                            and installs the /notebook-... slash commands
 const path = relative => fileURLToPath(new URL(relative, import.meta.url));
 const server = path('./mcp.mjs');
 const NAME = 'gemini-notebooks-local';
@@ -19,9 +21,13 @@ console.log(`
    file shown above, then "Pair with local server".
 `);
 if (process.argv.includes('--claude')) {
-  const run = spawnSync(add, { shell: true, stdio: 'inherit' });
-  if (run.status !== 0) {
-    console.error('Claude Code registration did not finish. If it already exists, that is fine. Otherwise run:\n  ' + add);
+  const { installed, skipped } = installCommands(personalSkills());
+  if (installed.length) console.log('Slash commands installed: ' + installed.map(name => '/' + name).join(', '));
+  if (skipped.length) console.log('Left alone, because you already have your own: ' + skipped.map(name => '/' + name).join(', '));
+  const existing = spawnSync(`claude mcp get ${NAME}`, { shell: true, encoding: 'utf8' });
+  if (existing.status === 0 && existing.stdout.includes(server)) console.log('Already registered with Claude Code.');
+  else if (spawnSync(add, { shell: true, stdio: 'inherit' }).status !== 0) {
+    console.error(`Claude Code registration did not finish. If it is registered from another folder, run "claude mcp remove ${NAME} -s user" first. Then run:\n  ` + add);
     process.exitCode = 1;
   }
 } else {
