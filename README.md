@@ -215,7 +215,8 @@ Read [SECURITY.md](SECURITY.md). The bridge is deliberately local-only, uses an 
 - [x] Independent Chrome extension and authenticated local transport
 - [x] Live Windows notebook metadata listing
 - [x] Searchable browser popup; platform-neutral runtime and launchers
-- [ ] Full real-browser verification of the renamed UI and latest MCP listing
+- [x] Live Windows verification of the renamed extension popup and title coverage
+- [ ] Repeat the latest end-to-end stdio MCP check on the host desktop
 - [ ] Live macOS browser verification
 - [ ] Notebook creation, renaming and source operations
 - [ ] Reliable packaging and background startup on both platforms

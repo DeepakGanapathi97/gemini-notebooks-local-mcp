@@ -9,9 +9,9 @@ These results prove the independent browser read path on the tested Windows setu
 ## v0.2.0 cross-platform changes
 
 - Rebranded the project and extension to Gemini Notebooks Local MCP.
-- Added a searchable extension browser pane and updated client configuration examples.
+- Added a searchable extension browser pane and updated client configuration examples. Verified the renamed popup against a real signed-in Windows dashboard: the extension connected and displayed matching notebook ID/title coverage.
 - Introduced shared Node-based startup/verification, Windows CMD and macOS Terminal launchers, shell-independent test discovery, and configuration tests.
-- Added a GitHub Actions matrix for Windows x64 and macOS Apple Silicon/Intel.
+- Added a GitHub Actions matrix for Windows x64 and macOS Apple Silicon/Intel. The initial v0.2.0 source commit passed all configured jobs.
 
 ## Release gates
 
