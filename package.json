@@ -1,0 +1,16 @@
+{
+  "name": "gemini-notebooks-local-mcp",
+  "version": "0.2.0",
+  "description": "Local-first, read-only MCP bridge for Gemini Notebook (formerly NotebookLM).",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "pair": "node src/pair.mjs",
+    "bridge": "node src/bridge.mjs",
+    "desktop": "node src/desktop-check.mjs",
+    "mcp": "node src/mcp.mjs",
+    "test": "node --test"
+  }
+}

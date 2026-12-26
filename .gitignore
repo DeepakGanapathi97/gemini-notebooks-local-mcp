@@ -1,0 +1,15 @@
+node_modules/
+.bridge-local.json
+.live-verification.json
+*.log
+.env
+.env.*
+coverage/
+dist/
+outputs/
+.DS_Store
+
+# Internal local investigation and previous installation launcher (not release source)
+docs/initial-investigation.md
+docs/live-verification.md
+Start-NotebookLM-Bridge.cmd

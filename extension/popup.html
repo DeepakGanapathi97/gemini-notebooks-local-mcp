@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini Notebooks Local MCP</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand"><span class="mark" aria-hidden="true">G</span><div><h1>Gemini Notebooks Local MCP</h1><span class="subtitle">Local browser bridge</span></div></div>
+      <span id="status" class="status" role="status"><span class="dot"></span><span id="statusText">Checking</span></span>
+    </header>
+    <section class="overview">
+      <div><h2>Your notebooks</h2><p id="summary" role="status">Reading your dashboard…</p></div>
+      <button id="refresh" type="button" class="button secondary">Refresh</button>
+    </section>
+    <label class="search"><span aria-hidden="true" class="search-icon"></span><input id="search" type="search" placeholder="Search notebooks" aria-label="Search notebooks"></label>
+    <div id="list" class="notebooks" aria-live="polite"></div>
+    <p id="listMessage" class="empty" hidden></p>
+    <footer class="footer">
+      <span>Visible dashboard · Read-only</span>
+      <a href="https://notebook.google.com/" target="_blank" rel="noopener noreferrer">Open Gemini Notebook ↗</a>
+    </footer>
+    <details id="connection">
+      <summary>Connection settings <span aria-hidden="true">⌄</span></summary>
+      <form id="pairForm">
+        <label for="port">Local bridge port</label>
+        <input id="port" type="number" min="1024" max="65535" value="18741" required>
+        <label for="key">Local pairing key</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" required>
+        <label for="pairFile">Or import local pairing file</label>
+        <input id="pairFile" type="file" accept=".json,application/json">
+        <button type="submit" class="button primary">Pair with local server</button>
+      </form>
+      <button type="button" id="disconnect" class="button danger">Disconnect and forget pairing</button>
+      <p id="pairMessage" class="note" role="status">Google credentials stay in Chrome.</p>
+    </details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
