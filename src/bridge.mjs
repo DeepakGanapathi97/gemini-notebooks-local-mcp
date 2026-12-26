@@ -3,8 +3,9 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { config } from './config.mjs';
+import { validateOperation, WRITES } from './operations.mjs';
 
-const METHODS = new Set(['list_notebooks']);
+export const VERSION = '0.3.1';
 const EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
 const sendJson = (res, status, body) => {
   if (res.destroyed || res.writableEnded) return;
@@ -26,11 +27,13 @@ async function parseBody(req, max = 1024 * 1024) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export async function startBridge({ token, port = 18741, timeoutMs = 30_000, pollMs = 12_000, leaseMs = 25_000 }) {
+export async function startBridge({ token, port = 18741, timeoutMs = 30_000, writeTimeoutMs = 90_000, readOnly = false, pollMs = 12_000, leaseMs = 25_000 }) {
   if (typeof token !== 'string' || token.length < 40) throw new Error('Pairing token is missing.');
   const pending = new Map();
-  let origin = null, clientId = null, lastSeen = 0, poll = null;
-  const connected = () => !!clientId && Date.now() - lastSeen < leaseMs;
+  let origin = null, clientId = null, lastSeen = 0, poll = null, extensionVersion = null;
+  // The browser cannot poll while it is carrying out a command.
+  const working = () => [...pending.values()].some(job => job.sent);
+  const connected = () => !!clientId && (Date.now() - lastSeen < leaseMs || working());
   const failPending = reason => {
     for (const [id, job] of pending) { clearTimeout(job.timer); job.reject(new Error(reason)); pending.delete(id); }
   };
@@ -50,7 +53,11 @@ export async function startBridge({ token, port = 18741, timeoutMs = 30_000, pol
       if (!connected()) return reject(new Error('Browser bridge disconnected. Pair and connect the Chrome extension.'));
       if (pending.size >= 8) return reject(new Error('Bridge is busy.'));
       const id = randomUUID();
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Browser command timed out.')); }, timeoutMs);
+      const write = WRITES.has(method);
+      const timer = setTimeout(() => {
+        const sent = pending.get(id)?.sent; pending.delete(id);
+        reject(new Error(write && sent ? 'Browser command timed out. It may still have gone through: list notebooks before trying again.' : 'Browser command timed out.'));
+      }, write ? writeTimeoutMs : timeoutMs);
       pending.set(id, { resolve: resolveCall, reject, timer, method, params, sent: false });
       dispatch();
     });
@@ -69,7 +76,7 @@ export async function startBridge({ token, port = 18741, timeoutMs = 30_000, pol
       }
     } else if (req.headers.origin) return sendJson(res, 401, { error: 'Unauthorized' });
     if (!equal(req.headers.authorization, `Bearer ${token}`)) return sendJson(res, 401, { error: 'Unauthorized' });
-    if (!browser && req.method === 'GET' && req.url === '/status') return sendJson(res, 200, { connected: connected(), mode: 'read-only' });
+    if (!browser && req.method === 'GET' && req.url === '/status') return sendJson(res, 200, { connected: connected(), mode: readOnly ? 'read-only' : 'read-write', version: VERSION, extensionVersion });
     if (req.method !== 'POST' || (!browser && req.url !== '/rpc')) return sendJson(res, 404, { error: 'Not found' });
     let body; try { body = await parseBody(req); } catch { return sendJson(res, 400, { error: 'Invalid JSON request' }); }
     if (browser) {
@@ -79,6 +86,7 @@ export async function startBridge({ token, port = 18741, timeoutMs = 30_000, pol
       if (req.url === '/browser/poll') {
         if (clientId && clientId !== body.clientId) { closePoll(null); failPending('Browser instance changed.'); }
         origin = req.headers.origin; clientId = body.clientId; lastSeen = Date.now();
+        extensionVersion = /^\d+(\.\d+){1,3}$/.test(body.version || '') ? body.version : null;
         closePoll(null);
         const entry = { res, timer: setTimeout(() => { if (poll === entry) closePoll(null); }, pollMs) };
         poll = entry;
@@ -91,22 +99,22 @@ export async function startBridge({ token, port = 18741, timeoutMs = 30_000, pol
       if (!job?.sent) return sendJson(res, 404, { error: 'Expired or unknown request.' });
       clearTimeout(job.timer); pending.delete(body.id);
       if (body.ok === true && body.result && typeof body.result === 'object') job.resolve(body.result);
-      else job.reject(new Error(typeof body.error === 'string' ? body.error.slice(0, 200) : 'Browser operation failed.'));
+      else job.reject(new Error(typeof body.error === 'string' ? body.error.slice(0, 400) : 'Browser operation failed.'));
       return sendJson(res, 200, { accepted: true });
     }
-    if (!body || !METHODS.has(body.method)) return sendJson(res, 400, { error: 'Unknown or disallowed operation' });
-    const limit = body.params?.limit ?? 100;
-    if (!Number.isInteger(limit) || limit < 1 || limit > 500) return sendJson(res, 400, { error: 'limit must be 1–500' });
-    try { return sendJson(res, 200, { result: await invoke(body.method, { limit }) }); }
+    let params;
+    try { params = validateOperation(body?.method, body?.params, { readOnly }); }
+    catch (error) { return sendJson(res, 400, { error: error.message }); }
+    try { return sendJson(res, 200, { result: await invoke(body.method, params) }); }
     catch (error) { return sendJson(res, 503, { error: error.message }); }
   });
   await new Promise((resolveListen, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolveListen); });
-  return { port: server.address().port, async close() { closePoll(null); failPending('Bridge stopped.'); await new Promise(resolveClose => server.close(resolveClose)); } };
+  return { port: server.address().port, async close() { closePoll(null); failPending('Bridge stopped.'); const closed = new Promise(resolveClose => server.close(resolveClose)); server.closeIdleConnections(); await closed; } };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { token, port } = config();
-  const bridge = await startBridge({ token, port });
-  console.error(`Gemini Notebooks local bridge listening on 127.0.0.1:${bridge.port} (read-only).`);
+  const { token, port, readOnly } = config();
+  const bridge = await startBridge({ token, port, readOnly });
+  console.error(`Gemini Notebooks local bridge listening on 127.0.0.1:${bridge.port} (${readOnly ? 'read-only' : 'read-write'}).`);
   for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { await bridge.close(); process.exit(0); });
 }

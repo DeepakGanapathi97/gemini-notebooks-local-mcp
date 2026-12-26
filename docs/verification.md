@@ -13,10 +13,23 @@ These results prove the independent browser read path on the tested Windows setu
 - Introduced shared Node-based startup/verification, Windows CMD and macOS Terminal launchers, shell-independent test discovery, and configuration tests.
 - Added a GitHub Actions matrix for Windows x64 and macOS Apple Silicon/Intel. The initial v0.2.0 source commit passed all configured jobs.
 
+## v0.3.1 live write test (Windows, December 26, 2026)
+
+Run through the stdio MCP server against a real signed-in dashboard, only on notebooks made for the test:
+
+- Created a notebook with a title, renamed one, and deleted two. Each result was confirmed by reading the dashboard again.
+- A delete with the wrong title was refused.
+- The 20 notebooks that existed before the test kept their IDs and titles.
+- The MCP server started the bridge itself and released the port on exit.
+
+The first live run, on v0.3.0, exposed two faults that the synthetic tests had missed: dialog buttons are drawn 30–55 ms after the dialog, and a dashboard left open does not show notebooks created elsewhere. Both are fixed in v0.3.1.
+
+Not tested live: macOS, list view, non-English display languages, several signed-in accounts, and notebooks shared by someone else.
+
 ## Release gates
 
 - Run automated tests on every configured runner and review their results.
-- Repeat the live Windows stdio test against the updated extension.
+- Completed the live Windows stdio test against the updated extension after uninstalling ExtendLM. The authenticated bridge returned all visible notebook IDs and titles from a fresh signed-in dashboard, and tool discovery returned both read-only MCP tools.
 - Install on a Mac with native Node and Chrome, pair using its local file, and repeat real notebook listing and title/ID validation.
 - Only after additional write/source operations have their own implementation and tests should this become a functional replacement for a richer integration.
 

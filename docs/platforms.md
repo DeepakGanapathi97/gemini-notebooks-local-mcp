@@ -8,7 +8,7 @@ The bridge, MCP adapter, pairing generator and dashboard parser use Node.js buil
 
 - Use Node.js 22+ built for the Mac's processor: ARM64 for Apple Silicon, x64 for Intel. `uname -m` identifies the architecture. Install Chrome from its official distribution.
 - Load the same unpacked extension folder through Chrome; it does not use Safari extension APIs. Pin it through Chrome's Extensions menu.
-- Run `chmod +x Start-Gemini-Notebooks-Bridge.command` then `./Start-Gemini-Notebooks-Bridge.command`, or run `npm run pair` and `npm run bridge` from Terminal. No administrator access is required to pair or run the loopback server on the default port.
+- Run `chmod +x Start-Gemini-Notebooks-Bridge.command` then `./Start-Gemini-Notebooks-Bridge.command`, or just run `npm run setup`; the bridge starts with your AI tool. No administrator access is required to pair or run the loopback server on the default port.
 - The launcher includes common native installation paths, but Node installed through nvm or a custom shell manager may only be available from the user's configured Terminal. Use `npm run desktop` there.
 - On POSIX systems the newly generated key file is created with mode 0600. Move it out of shared folders and do not reuse across unrelated installations.
 - A Mac app GUI process may have a different PATH from Terminal. Supply an absolute path from `command -v node` in local MCP host settings.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Gemini Notebooks Local MCP",
-  "version": "0.2.0",
-  "description": "Browse Gemini Notebook (formerly NotebookLM) and pair with a local read-only MCP server.",
+  "version": "0.3.1",
+  "description": "List, create, rename and delete Gemini Notebook (formerly NotebookLM) notebooks from local AI tools, through a server on this computer.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms", "scripting"],
   "host_permissions": ["https://notebook.google.com/*", "https://notebooklm.google.com/*", "http://127.0.0.1/*"],

@@ -1,25 +1,13 @@
-import { readDashboard } from './dashboard.js';
+import { createOperations } from './operations.js';
 let controller = null;
 let paired = false;
 let connecting = false;
 let generation = 0;
 
-const hosts = new Set(['notebook.google.com', 'notebooklm.google.com']);
-const isDashboard = raw => {
-  try { const u = new URL(raw); return u.protocol === 'https:' && hosts.has(u.hostname) && /^\/(?:u\/\d+\/?)?(?:home\/?)?$/.test(u.pathname); }
-  catch { return false; }
-};
-
-async function listNotebooks(params) {
-  const tabs = await chrome.tabs.query({ url: ['https://notebook.google.com/*', 'https://notebooklm.google.com/*'] });
-  const dashboards = tabs.filter(t => isDashboard(t.url) && Number.isInteger(t.id));
-  const active = dashboards.find(t => t.active);
-  if (!active && dashboards.length !== 1) throw new Error('Open or select the desired NotebookLM home/dashboard tab first. No account is chosen automatically.');
-  const tab = active || dashboards[0];
-  const [{ result } = {}] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readDashboard, args: [params.limit] });
-  if (!result) throw new Error('Dashboard could not be read.');
-  return { ...result, origin: new URL(tab.url).origin };
-}
+const operations = createOperations({ tabs: chrome.tabs, scripting: chrome.scripting });
+// The popup only looks at what is already open; it never opens a tab.
+const listNotebooks = params => operations.list_notebooks(params, { openIfMissing: false });
+const version = chrome.runtime.getManifest().version;
 
 function closeConnection() {
   generation += 1;
@@ -41,19 +29,26 @@ async function connect() {
   };
   try {
     while (current === generation && !aborter.signal.aborted) {
-      const { request: data } = await request('/browser/poll', {});
+      const { request: data } = await request('/browser/poll', { version });
       if (current !== generation) break;
       paired = true; connecting = false;
       if (!data || typeof data.id !== 'string') continue;
       const response = { id: data.id };
       try {
-        if (data.method !== 'list_notebooks' || !Number.isInteger(data.params?.limit) || data.params.limit < 1 || data.params.limit > 500) throw new Error('Operation is not allowed.');
-        response.result = await listNotebooks(data.params); response.ok = true;
-      } catch (error) { response.ok = false; response.error = String(error.message).slice(0, 200); }
+        if (!Object.hasOwn(operations, data.method) || !data.params || typeof data.params !== 'object') throw new Error('Operation is not allowed.');
+        if (data.method === 'list_notebooks' && !(Number.isInteger(data.params.limit) && data.params.limit >= 1 && data.params.limit <= 500)) throw new Error('Operation is not allowed.');
+        response.result = await operations[data.method](data.params); response.ok = true;
+      } catch (error) { response.ok = false; response.error = String(error.message).slice(0, 400); }
       if (current === generation) await request('/browser/result', response);
     }
   } catch { /* reconnect via alarm */ }
-  finally { if (current === generation) closeConnection(); }
+  finally {
+    if (current === generation) {
+      closeConnection();
+      // Quicker than the alarm, which Chrome limits to every 30 seconds.
+      setTimeout(() => void connect(), 8000);
+    }
+  }
 }
 chrome.alarms.create('reconnectBridge', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === 'reconnectBridge') void connect(); });
